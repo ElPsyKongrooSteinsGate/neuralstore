@@ -32,9 +32,12 @@ data/
     samples/           Example JSON data
 tests/               Automated regression and integration tests
 analytics/           Database, search, training, and integrity analytics
+model/               ML/AI model assets (currently includes a local embedding model)
 README.md            Documentation
 requirements.txt     Python dependencies
 ```
+
+The model files under `model/embedding_model/all-minilm-l6-v2/` are stored as model assets. The current NeuralStore implementation does **not** load that embedding model; record features are presently produced by `MixedFeatureEncoder` and the trainable `NeuralModel` in `neuralstore.py`. Model assets may have their own license and usage terms, separate from this project's license.
 
 ## Quick start
 

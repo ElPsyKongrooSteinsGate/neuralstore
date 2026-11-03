@@ -2,3 +2,4 @@
 # Choose the CPU/CUDA build appropriate for your system from https://pytorch.org/get-started/locally/.
 torch>=2.0
 transformers>=4.38.0
+scikit-learn>=1.3

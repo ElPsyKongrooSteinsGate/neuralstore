@@ -2,7 +2,7 @@
 
 This tutorial runs the same records through both indexes. `NeuralStore` handles JSON-shaped queries using its learned latent and hashed-feature similarities. `SemanticIndex` handles text queries by embedding record text and comparing it with the query embedding.
 
-The indexes are separate: each has its own record collection, ranking behavior, and checkpoint. In this example, the same source records are explicitly inserted into both.
+The indexes are separate: each has its own record collection, ranking behavior, and checkpoint. A supervised classifier is also included as a separate component; it learns only when explicitly trained on labeled examples.
 
 ## 1. Set up the environment
 
@@ -36,6 +36,44 @@ python docs/sample_script/hybrid_search.py --save
 ```
 
 The script prints which embedding mode it used. It also shows both query styles: a JSON-shaped query for `NeuralStore` and natural-language text for `SemanticIndex`. Similarity scores are meaningful only within their respective index; do not compare a score from one engine directly with a score from the other.
+
+## Train and use the classifier
+
+The classifier is a separate supervised component based on TF-IDF features and Logistic Regression. Its training data is a JSON list of objects with `text` and `label` fields. The bundled dataset contains 36 synthetic examples across three demonstration labels: `engineer`, `maintainer`, and `scientist`.
+
+Train the classifier from the repository root and run its built-in example predictions:
+
+```text
+python docs/sample_script/train_classifier.py
+```
+
+Classify your own text, or save the trained model separately:
+
+```text
+python docs/sample_script/train_classifier.py --text "I build backend APIs and cloud systems"
+python docs/sample_script/train_classifier.py --save classifier.joblib
+```
+
+The dataset is at `data/samples/classifier_training.json`. To use another dataset, keep the same JSON structure and point `--dataset` at it:
+
+```text
+python docs/sample_script/train_classifier.py --dataset path/to/your_labeled_data.json
+```
+
+You can also use the API directly:
+
+```python
+from classifier import TextClassifier, load_labeled_dataset
+
+texts, labels = load_labeled_dataset("data/samples/classifier_training.json")
+classifier = TextClassifier().fit(texts, labels)
+prediction = classifier.predict("I review pull requests and coordinate releases")
+print(prediction["label"], prediction["confidence"])
+```
+
+Call `fit()` with labeled examples before `predict()`. Adding records to `NeuralStore` or `SemanticIndex` does not train this classifier; they perform their own learning/indexing independently. The returned probability is the model's estimate, not a guarantee or necessarily a calibrated confidence. The bundled synthetic dataset demonstrates the workflow and is not suitable for measuring real-world accuracy.
+
+For real use, replace or extend the sample with representative examples from your domain, including realistic variations and enough examples for every label. Keep some labeled examples out of training, then measure prediction quality on that held-out set. Do not treat successful predictions on the bundled examples as evidence that the classifier will work on your data.
 
 ## 3. Understand the data flow
 

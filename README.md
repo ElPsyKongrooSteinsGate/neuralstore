@@ -13,6 +13,7 @@ NeuralStore is an experimental hybrid neural database implemented in Python and 
 - A recurrent state update with a learned importance score and a next-latent prediction head.
 - Similarity search combining learned latent similarity and hashed-feature similarity.
 - Optional semantic text indexing via a separate `SemanticIndex` layer using local transformer embeddings when available.
+- Optional supervised text classification with TF-IDF and Logistic Regression.
 - Checkpoint save/load, with optional save-after-mutation behavior.
 
 ## Requirements
@@ -20,6 +21,7 @@ NeuralStore is an experimental hybrid neural database implemented in Python and 
 - Python 3.10 or newer (the implementation uses modern type-annotation syntax).
 - PyTorch.
 - Transformers for MiniLM-based semantic embeddings; the semantic index has a hash-based fallback.
+- scikit-learn for the optional TF-IDF and Logistic Regression classifier.
 
 Install PyTorch using the instructions appropriate for your operating system and hardware at [pytorch.org](https://pytorch.org/get-started/locally/). The dependency is listed in `requirements.txt`; `neuralstore.py` is the implementation module.
 
@@ -28,11 +30,12 @@ Install PyTorch using the instructions appropriate for your operating system and
 ```text
 neuralstore.py       Core storage engine and neural model
 semantic_index.py    Optional semantic text index using local embeddings
+classifier.py        Supervised TF-IDF text classifier
 main.py              Command-line interface
 benchmark.py         Performance benchmark
 data/
     import_json.py     JSON import helper
-    samples/           Example JSON data
+    samples/           Example JSON records and labeled classifier data
 tests/               Automated regression and integration tests
 analytics/           Database, search, training, and integrity analytics
 model/               ML/AI model assets (currently includes a local embedding model)
@@ -69,6 +72,8 @@ When `SemanticIndex` is given a local model path, it loads the transformer for e
 `SemanticIndex` supports `insert`, `insert_many`, `delete`, `search`, `save`, and `load`, and it stores its own checkpoint in a separate `.pt` file so the two search engines can be used independently.
 
 For a complete dual-index example and step-by-step guide, see the [hybrid search sample script](docs/sample_script/hybrid_search.py) and [tutorial](docs/tutorial/README.md).
+
+For the separate classifier, see [the training sample](docs/sample_script/train_classifier.py), [labeled sample dataset](data/samples/classifier_training.json), and [classifier tutorial](docs/tutorial/README.md#train-and-use-the-classifier). The classifier requires an explicit training call with labeled examples; inserting into either index does not train it. The bundled labels are synthetic demonstration data, not evidence of real-world accuracy. Use representative labeled examples for your task and evaluate on separate held-out examples before relying on predictions; returned probabilities are not guaranteed to be calibrated confidence scores.
 
 ## Quick start
 

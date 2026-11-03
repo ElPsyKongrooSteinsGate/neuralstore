@@ -46,9 +46,11 @@ requirements.txt     Python dependencies
 
 The model files under `model/embedding_model/all-minilm-l6-v2/` are stored as model assets. The current NeuralStore implementation does **not** load that embedding model; record features are presently produced by `MixedFeatureEncoder` and the trainable `NeuralModel` in `src/neuralstore.py`. Model assets may have their own license and usage terms, separate from this project's license.
 
-## Hybrid semantic search
+## Semantic indexing and hybrid-search status
 
-The project also includes a separate `SemanticIndex` for natural-language retrieval. It complements `NeuralStore` rather than replacing it: use `NeuralStore` for exact record storage, structured filters, and recurrent sequence modeling, and use `SemanticIndex` for text-to-record semantic lookup.
+The project includes a separate `SemanticIndex` for natural-language retrieval. It complements `NeuralStore` rather than replacing it: use `NeuralStore` for exact record storage, structured queries, and recurrent sequence modeling, and use `SemanticIndex` for text-to-record semantic lookup.
+
+**Hybrid search is not yet integrated into `main.py` and does not produce one fused ranking.** The example script inserts the same sample records into both indexes, runs two independent searches, and prints their results separately. The engines maintain separate data and checkpoints; changes to one are not automatically synchronized to the other.
 
 ```python
 from src.semantic_index import SemanticIndex
@@ -72,7 +74,11 @@ When `SemanticIndex` is given a local model path, it loads the transformer for e
 
 `SemanticIndex` supports `insert`, `insert_many`, `delete`, `search`, `save`, and `load`, and it stores its own checkpoint in a separate `.pt` file so the two search engines can be used independently.
 
-For a complete dual-index example and step-by-step guide, see the [hybrid search sample script](docs/sample_script/hybrid_search.py) and [tutorial](docs/tutorial/README.md).
+For the current dual-index demonstration and step-by-step guide, see the [search sample script](docs/sample_script/hybrid_search.py) and [tutorial](docs/tutorial/README.md).
+
+### Future work: integrated hybrid search
+
+A future implementation could add a shared ingestion/update/delete path for both indexes, separate checkpoints and model configuration, and a CLI command that queries both indexes and fuses their rankings (for example, with reciprocal-rank fusion). It should define behavior for records missing from either index and evaluate the combined ranking against labeled relevance queries. Until those pieces are implemented and tested, the current searches should be treated as independent retrieval paths, not a unified hybrid-search feature.
 
 For the separate classifier, see [the training sample](docs/sample_script/train_classifier.py), [labeled sample dataset](data/samples/classifier_training.json), and [classifier tutorial](docs/tutorial/README.md#train-and-use-the-classifier). The classifier requires an explicit training call with labeled examples; inserting into either index does not train it. The bundled labels are synthetic demonstration data, not evidence of real-world accuracy. Use representative labeled examples for your task and evaluate on separate held-out examples before relying on predictions; returned probabilities are not guaranteed to be calibrated confidence scores.
 

@@ -1,8 +1,8 @@
 # Tutorial: Use NeuralStore and SemanticIndex together
 
-This tutorial runs the same records through both indexes. `NeuralStore` handles JSON-shaped queries using its learned latent and hashed-feature similarities. `SemanticIndex` handles text queries by embedding record text and comparing it with the query embedding.
+This tutorial demonstrates two independent searches over the same sample records. `NeuralStore` handles JSON-shaped queries using its learned latent and hashed-feature similarities. `SemanticIndex` handles text queries by embedding record text and comparing it with the query embedding.
 
-The indexes are separate: each has its own record collection, ranking behavior, and checkpoint. A supervised classifier is also included as a separate component; it learns only when explicitly trained on labeled examples.
+**This is not yet a unified hybrid-search implementation.** `main.py` has no command that calls both indexes or merges their rankings. The sample prints each engine's results separately. Each index has its own record collection and checkpoint, so writes must be sent to both explicitly. A supervised classifier is also included as a separate component; it learns only when explicitly trained on labeled examples.
 
 ## 1. Set up the environment
 
@@ -75,7 +75,7 @@ Call `fit()` with labeled examples before `predict()`. Adding records to `Neural
 
 For real use, replace or extend the sample with representative examples from your domain, including realistic variations and enough examples for every label. Keep some labeled examples out of training, then measure prediction quality on that held-out set. Do not treat successful predictions on the bundled examples as evidence that the classifier will work on your data.
 
-## 3. Understand the data flow
+## 3. Understand the current data flow
 
 The sample has three stages:
 
@@ -94,7 +94,7 @@ Conceptually:
                   JSON query          natural-language query
 ```
 
-`NeuralStore` retains its exact records and performs online training when records are inserted. `SemanticIndex` converts records to text and caches one normalized embedding per record. Its `search()` embeds the query and ranks records by vector similarity.
+`NeuralStore` retains its exact records and performs online training when records are inserted. `SemanticIndex` converts records to text and caches one normalized embedding per record. Its `search()` embeds the query and ranks records by vector similarity. The current example does not combine these scores or rankings into one result list.
 
 ## 4. Keep both indexes in sync
 
@@ -130,6 +130,10 @@ print(semantic.search("Who works on distributed systems?", top_k=2))
 ```
 
 A semantic checkpoint stores the record vectors and the model path used to build them. Keep the local model assets available at that path when loading transformer-backed checkpoints so new queries are encoded in the same vector space.
+
+## 6. Future integrated hybrid search
+
+An integrated version could add a CLI operation that runs a structured query through `NeuralStore` and a text query through `SemanticIndex`, then fuses the ranked lists. Reciprocal-rank fusion is one possible approach because the two engines' similarity scores are not directly comparable. A complete implementation should also synchronize inserts, updates, and deletes; define recovery behavior if one index update fails; persist each index separately; and validate ranking quality with labeled relevance data. These are future implementation items, not behavior provided by the current sample or CLI.
 
 ## API summary
 

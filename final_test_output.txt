@@ -1,0 +1,26 @@
+test_empty_store_reports_zero_sizes_and_empty_fields (test_analytics_stats.DatabaseStatsTests.test_empty_store_reports_zero_sizes_and_empty_fields) ... ok
+test_populated_stats_count_nested_fields_types_and_empty_values (test_analytics_stats.DatabaseStatsTests.test_populated_stats_count_nested_fields_types_and_empty_values) ... ok
+test_empty_scores_are_reported_without_statistics (test_importance_analytics.ImportanceAnalyticsTests.test_empty_scores_are_reported_without_statistics) ... ok
+test_summary_ranks_valid_scores_and_excludes_invalid_values (test_importance_analytics.ImportanceAnalyticsTests.test_summary_ranks_valid_scores_and_excludes_invalid_values) ... ok
+test_consistent_populated_store_passes (test_integrity_analytics.IntegrityAnalyticsTests.test_consistent_populated_store_passes) ... ok
+test_empty_store_passes_integrity_check (test_integrity_analytics.IntegrityAnalyticsTests.test_empty_store_passes_integrity_check) ... ok
+test_report_detects_missing_orphan_and_invalid_state (test_integrity_analytics.IntegrityAnalyticsTests.test_report_detects_missing_orphan_and_invalid_state) ... ok
+test_insert_many_preserves_records_and_refreshes_in_batches (test_neuralstore_optimizations.NeuralStoreOptimizationTests.test_insert_many_preserves_records_and_refreshes_in_batches) ... ok
+test_insert_many_validates_all_ids_before_mutating (test_neuralstore_optimizations.NeuralStoreOptimizationTests.test_insert_many_validates_all_ids_before_mutating) ... ok
+test_json_import_uses_batch_insert (test_neuralstore_optimizations.NeuralStoreOptimizationTests.test_json_import_uses_batch_insert) ... ok
+test_sample_data_import_search_update_delete_and_reload (test_neuralstore_optimizations.NeuralStoreOptimizationTests.test_sample_data_import_search_update_delete_and_reload) ... ok
+test_update_delete_and_checkpoint_keep_indices_consistent (test_neuralstore_optimizations.NeuralStoreOptimizationTests.test_update_delete_and_checkpoint_keep_indices_consistent) ... ok
+test_vectorized_search_matches_scalar_score_order (test_neuralstore_optimizations.NeuralStoreOptimizationTests.test_vectorized_search_matches_scalar_score_order) ... ok
+test_labeled_retrieval_metrics_and_file_validation (test_remaining_analytics.RemainingAnalyticsTests.test_labeled_retrieval_metrics_and_file_validation) ... ok
+test_search_benchmark_runs_without_mutating_store (test_remaining_analytics.RemainingAnalyticsTests.test_search_benchmark_runs_without_mutating_store) ... ok
+test_training_history_is_recorded_and_persisted (test_remaining_analytics.RemainingAnalyticsTests.test_training_history_is_recorded_and_persisted) ... ok
+test_components_and_weighted_rankings_are_reported (test_search_analytics.SearchDiagnosticsTests.test_components_and_weighted_rankings_are_reported) ... ok
+test_empty_store_reports_no_rankings (test_search_analytics.SearchDiagnosticsTests.test_empty_store_reports_no_rankings) ... ok
+test_invalid_inputs_are_rejected (test_search_analytics.SearchDiagnosticsTests.test_invalid_inputs_are_rejected) ... ok
+test_checkpoint_round_trip_preserves_records (test_semantic_index.SemanticIndexTests.test_checkpoint_round_trip_preserves_records) ... ok
+test_insert_and_search_match_relevant_record (test_semantic_index.SemanticIndexTests.test_insert_and_search_match_relevant_record) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 3.426s
+
+OK

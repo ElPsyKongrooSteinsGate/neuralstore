@@ -12,12 +12,14 @@ NeuralStore is an experimental hybrid neural database implemented in Python and 
 - Online optimization with replay samples from stored records.
 - A recurrent state update with a learned importance score and a next-latent prediction head.
 - Similarity search combining learned latent similarity and hashed-feature similarity.
+- Optional semantic text indexing via a separate `SemanticIndex` layer using local transformer embeddings when available.
 - Checkpoint save/load, with optional save-after-mutation behavior.
 
 ## Requirements
 
 - Python 3.10 or newer (the implementation uses modern type-annotation syntax).
 - PyTorch.
+- Transformers for MiniLM-based semantic embeddings; the semantic index has a hash-based fallback.
 
 Install PyTorch using the instructions appropriate for your operating system and hardware at [pytorch.org](https://pytorch.org/get-started/locally/). The dependency is listed in `requirements.txt`; `neuralstore.py` is the implementation module.
 
@@ -25,6 +27,7 @@ Install PyTorch using the instructions appropriate for your operating system and
 
 ```text
 neuralstore.py       Core storage engine and neural model
+semantic_index.py    Optional semantic text index using local embeddings
 main.py              Command-line interface
 benchmark.py         Performance benchmark
 data/
@@ -38,6 +41,34 @@ requirements.txt     Python dependencies
 ```
 
 The model files under `model/embedding_model/all-minilm-l6-v2/` are stored as model assets. The current NeuralStore implementation does **not** load that embedding model; record features are presently produced by `MixedFeatureEncoder` and the trainable `NeuralModel` in `neuralstore.py`. Model assets may have their own license and usage terms, separate from this project's license.
+
+## Hybrid semantic search
+
+The project also includes a separate `SemanticIndex` for natural-language retrieval. It complements `NeuralStore` rather than replacing it: use `NeuralStore` for exact record storage, structured filters, and recurrent sequence modeling, and use `SemanticIndex` for text-to-record semantic lookup.
+
+```python
+from semantic_index import SemanticIndex
+
+index = SemanticIndex(
+    model_name_or_path="model/embedding_model/all-minilm-l6-v2",
+    seed=7,
+)
+index.insert_many([
+    ("ada", {"name": "Ada", "role": "engineer", "focus": "distributed systems"}),
+    ("linus", {"name": "Linus", "role": "maintainer", "focus": "operating systems"}),
+    ("tariq", {"name": "Tariq", "role": "scientist", "focus": "machine learning"}),
+])
+
+matches = index.search("software engineer building distributed systems", top_k=2)
+for match in matches:
+    print(match["id"], match["score"], match["record"])
+```
+
+When `SemanticIndex` is given a local model path, it loads the transformer for embeddings if possible. Without a model path, or if the model cannot be loaded, the index falls back to deterministic hash-based embeddings so the semantic layer still works in lightweight environments.
+
+`SemanticIndex` supports `insert`, `insert_many`, `delete`, `search`, `save`, and `load`, and it stores its own checkpoint in a separate `.pt` file so the two search engines can be used independently.
+
+For a complete dual-index example and step-by-step guide, see the [hybrid search sample script](docs/sample_script/hybrid_search.py) and [tutorial](docs/tutorial/README.md).
 
 ## Quick start
 

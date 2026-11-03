@@ -19,6 +19,7 @@ NeuralStore is an experimental hybrid neural database implemented in Python and 
 
 - Python 3.10 or newer (the implementation uses modern type-annotation syntax).
 - PyTorch.
+- Transformers for MiniLM-based semantic embeddings; the semantic index has a hash-based fallback.
 
 Install PyTorch using the instructions appropriate for your operating system and hardware at [pytorch.org](https://pytorch.org/get-started/locally/). The dependency is listed in `requirements.txt`; `neuralstore.py` is the implementation module.
 
@@ -48,7 +49,10 @@ The project also includes a separate `SemanticIndex` for natural-language retrie
 ```python
 from semantic_index import SemanticIndex
 
-index = SemanticIndex(seed=7)
+index = SemanticIndex(
+    model_name_or_path="model/embedding_model/all-minilm-l6-v2",
+    seed=7,
+)
 index.insert_many([
     ("ada", {"name": "Ada", "role": "engineer", "focus": "distributed systems"}),
     ("linus", {"name": "Linus", "role": "maintainer", "focus": "operating systems"}),
@@ -60,9 +64,11 @@ for match in matches:
     print(match["id"], match["score"], match["record"])
 ```
 
-When the bundled local MiniLM model is available, `SemanticIndex` loads it for transformer-based embeddings. When it is unavailable, the index falls back to a deterministic hash-based embedding so the semantic layer still works in lightweight environments.
+When `SemanticIndex` is given a local model path, it loads the transformer for embeddings if possible. Without a model path, or if the model cannot be loaded, the index falls back to deterministic hash-based embeddings so the semantic layer still works in lightweight environments.
 
 `SemanticIndex` supports `insert`, `insert_many`, `delete`, `search`, `save`, and `load`, and it stores its own checkpoint in a separate `.pt` file so the two search engines can be used independently.
+
+For a complete dual-index example and step-by-step guide, see the [hybrid search sample script](docs/sample_script/hybrid_search.py) and [tutorial](docs/tutorial/README.md).
 
 ## Quick start
 

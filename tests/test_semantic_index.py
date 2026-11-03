@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from semantic_index import SemanticIndex
+from src.semantic_index import SemanticIndex
 
 
 class SemanticIndexTests(unittest.TestCase):

@@ -5,10 +5,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from analytics.benchmark import benchmark_search
-from analytics.retrieval import evaluate_retrieval, load_labeled_queries
-from analytics.training import collect_training_history
-from neuralstore import NeuralStore
+from src.analytics.benchmark import benchmark_search
+from src.analytics.retrieval import evaluate_retrieval, load_labeled_queries
+from src.analytics.training import collect_training_history
+from src.neuralstore import NeuralStore
 
 
 class RemainingAnalyticsTests(unittest.TestCase):

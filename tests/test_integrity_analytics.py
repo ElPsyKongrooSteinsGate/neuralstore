@@ -6,8 +6,8 @@ from contextlib import redirect_stdout
 
 import torch
 
-from analytics.integrity import collect_integrity_report, print_integrity_report
-from neuralstore import NeuralStore
+from src.analytics.integrity import collect_integrity_report, print_integrity_report
+from src.neuralstore import NeuralStore
 
 
 class IntegrityAnalyticsTests(unittest.TestCase):

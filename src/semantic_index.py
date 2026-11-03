@@ -54,7 +54,7 @@ class SemanticIndex:
         model_path = Path(self.model_name_or_path)
         if not model_path.exists():
             self.model_name_or_path = str(
-                Path(__file__).resolve().parent
+                Path(__file__).resolve().parent.parent
                 / "model"
                 / "embedding_model"
                 / "all-minilm-l6-v2"

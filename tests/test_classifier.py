@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from classifier import TextClassifier, load_labeled_dataset
+from src.classifier import TextClassifier, load_labeled_dataset
 
 
 class TextClassifierTests(unittest.TestCase):

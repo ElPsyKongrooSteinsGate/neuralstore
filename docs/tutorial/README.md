@@ -63,7 +63,7 @@ python docs/sample_script/train_classifier.py --dataset path/to/your_labeled_dat
 You can also use the API directly:
 
 ```python
-from classifier import TextClassifier, load_labeled_dataset
+from src.classifier import TextClassifier, load_labeled_dataset
 
 texts, labels = load_labeled_dataset("data/samples/classifier_training.json")
 classifier = TextClassifier().fit(texts, labels)
@@ -119,8 +119,8 @@ Use a single source of truth (such as your application database or an ingestion 
 The two engines save separate checkpoints. The sample script's `--save` option writes `neuralstore.sample.pt` and `neuralstore.semantic.sample.pt` in the current directory.
 
 ```python
-from neuralstore import NeuralStore
-from semantic_index import SemanticIndex
+from src.neuralstore import NeuralStore
+from src.semantic_index import SemanticIndex
 
 neural = NeuralStore.load("neuralstore.sample.pt")
 semantic = SemanticIndex.load("neuralstore.semantic.sample.pt")

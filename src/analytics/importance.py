@@ -6,7 +6,7 @@ import math
 from statistics import mean, median
 from typing import Any
 
-from neuralstore import NeuralStore
+from src.neuralstore import NeuralStore
 
 
 def collect_importance_stats(store: NeuralStore) -> dict[str, Any]:

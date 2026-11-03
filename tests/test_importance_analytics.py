@@ -4,8 +4,8 @@ import io
 import unittest
 from contextlib import redirect_stdout
 
-from analytics.importance import collect_importance_stats, print_importance_analytics
-from neuralstore import NeuralStore
+from src.analytics.importance import collect_importance_stats, print_importance_analytics
+from src.neuralstore import NeuralStore
 
 
 class ImportanceAnalyticsTests(unittest.TestCase):

@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from neuralstore import NeuralStore
+from src.neuralstore import NeuralStore
 
 
 def _records_from_payload(payload: Any) -> list[tuple[str, Any]]:

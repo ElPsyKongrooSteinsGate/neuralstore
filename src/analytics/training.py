@@ -5,7 +5,7 @@ from __future__ import annotations
 from statistics import mean, median
 from typing import Any
 
-from neuralstore import NeuralStore
+from src.neuralstore import NeuralStore
 
 
 def collect_training_history(store: NeuralStore, last: int = 100) -> dict[str, Any]:

@@ -7,7 +7,7 @@ from pathlib import Path
 from statistics import mean
 from typing import Any
 
-from neuralstore import NeuralStore
+from src.neuralstore import NeuralStore
 
 
 def load_labeled_queries(path: str | Path) -> list[dict[str, Any]]:

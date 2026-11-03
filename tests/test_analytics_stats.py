@@ -5,8 +5,8 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from analytics.stats import collect_database_stats, print_database_stats
-from neuralstore import NeuralStore
+from src.analytics.stats import collect_database_stats, print_database_stats
+from src.neuralstore import NeuralStore
 
 
 class DatabaseStatsTests(unittest.TestCase):

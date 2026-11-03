@@ -6,7 +6,7 @@ import statistics
 import time
 from typing import Any
 
-from neuralstore import NeuralStore
+from src.neuralstore import NeuralStore
 
 
 def benchmark_search(

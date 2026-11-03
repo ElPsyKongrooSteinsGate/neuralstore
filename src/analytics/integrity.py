@@ -7,7 +7,7 @@ from typing import Any
 
 import torch
 
-from neuralstore import NeuralStore
+from src.neuralstore import NeuralStore
 
 
 def collect_integrity_report(store: NeuralStore) -> dict[str, Any]:

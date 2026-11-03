@@ -8,15 +8,15 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from analytics.benchmark import print_search_benchmark
-from analytics.importance import print_importance_analytics
-from analytics.integrity import print_integrity_report
-from analytics.search import print_search_diagnostics
-from analytics.stats import print_database_stats
-from analytics.training import print_training_history
-from analytics.retrieval import print_retrieval_evaluation
+from src.analytics.benchmark import print_search_benchmark
+from src.analytics.importance import print_importance_analytics
+from src.analytics.integrity import print_integrity_report
+from src.analytics.search import print_search_diagnostics
+from src.analytics.stats import print_database_stats
+from src.analytics.training import print_training_history
+from src.analytics.retrieval import print_retrieval_evaluation
 from data.import_json import import_json_file
-from neuralstore import NeuralStore
+from src.neuralstore import NeuralStore
 
 
 def load_store(path: Path) -> NeuralStore:

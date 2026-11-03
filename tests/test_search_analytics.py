@@ -4,8 +4,8 @@ import io
 import unittest
 from contextlib import redirect_stdout
 
-from analytics.search import collect_search_diagnostics, print_search_diagnostics
-from neuralstore import NeuralStore
+from src.analytics.search import collect_search_diagnostics, print_search_diagnostics
+from src.neuralstore import NeuralStore
 
 
 class SearchDiagnosticsTests(unittest.TestCase):

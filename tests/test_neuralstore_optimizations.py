@@ -9,7 +9,7 @@ import torch
 import torch.nn.functional as F
 
 from data.import_json import import_json_file
-from neuralstore import NeuralStore
+from src.neuralstore import NeuralStore
 
 
 class NeuralStoreOptimizationTests(unittest.TestCase):

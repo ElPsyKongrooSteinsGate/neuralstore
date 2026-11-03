@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from neuralstore import NeuralStore
+from src.neuralstore import NeuralStore
 
 
 DEFAULT_LATENT_WEIGHTS = (0.0, 0.25, 0.5, 0.75, 1.0)

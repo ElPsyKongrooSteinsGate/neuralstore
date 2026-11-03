@@ -23,34 +23,35 @@ NeuralStore is an experimental hybrid neural database implemented in Python and 
 - Transformers for MiniLM-based semantic embeddings; the semantic index has a hash-based fallback.
 - scikit-learn for the optional TF-IDF and Logistic Regression classifier.
 
-Install PyTorch using the instructions appropriate for your operating system and hardware at [pytorch.org](https://pytorch.org/get-started/locally/). The dependency is listed in `requirements.txt`; `neuralstore.py` is the implementation module.
+Install PyTorch using the instructions appropriate for your operating system and hardware at [pytorch.org](https://pytorch.org/get-started/locally/). The dependency is listed in `requirements.txt`; application modules live under `src/`.
 
 ## Project layout
 
 ```text
-neuralstore.py       Core storage engine and neural model
-semantic_index.py    Optional semantic text index using local embeddings
-classifier.py        Supervised TF-IDF text classifier
+src/
+    neuralstore.py    Core storage engine and neural model
+    semantic_index.py Optional semantic text index using local embeddings
+    classifier.py     Supervised TF-IDF text classifier
+    analytics/        Database, search, training, and integrity analytics
 main.py              Command-line interface
 benchmark.py         Performance benchmark
 data/
     import_json.py     JSON import helper
     samples/           Example JSON records and labeled classifier data
 tests/               Automated regression and integration tests
-analytics/           Database, search, training, and integrity analytics
 model/               ML/AI model assets (currently includes a local embedding model)
 README.md            Documentation
 requirements.txt     Python dependencies
 ```
 
-The model files under `model/embedding_model/all-minilm-l6-v2/` are stored as model assets. The current NeuralStore implementation does **not** load that embedding model; record features are presently produced by `MixedFeatureEncoder` and the trainable `NeuralModel` in `neuralstore.py`. Model assets may have their own license and usage terms, separate from this project's license.
+The model files under `model/embedding_model/all-minilm-l6-v2/` are stored as model assets. The current NeuralStore implementation does **not** load that embedding model; record features are presently produced by `MixedFeatureEncoder` and the trainable `NeuralModel` in `src/neuralstore.py`. Model assets may have their own license and usage terms, separate from this project's license.
 
 ## Hybrid semantic search
 
 The project also includes a separate `SemanticIndex` for natural-language retrieval. It complements `NeuralStore` rather than replacing it: use `NeuralStore` for exact record storage, structured filters, and recurrent sequence modeling, and use `SemanticIndex` for text-to-record semantic lookup.
 
 ```python
-from semantic_index import SemanticIndex
+from src.semantic_index import SemanticIndex
 
 index = SemanticIndex(
     model_name_or_path="model/embedding_model/all-minilm-l6-v2",
@@ -78,7 +79,7 @@ For the separate classifier, see [the training sample](docs/sample_script/train_
 ## Quick start
 
 ```python
-from neuralstore import NeuralStore
+from src.neuralstore import NeuralStore
 
 store = NeuralStore(seed=7)
 store.insert("user-001", {"name": "Ada", "role": "engineer", "active": True})

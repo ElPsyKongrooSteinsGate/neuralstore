@@ -12,6 +12,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.neuralstore import NeuralStore
+from src.hybrid_search import HybridSearch
 from src.semantic_index import SemanticIndex
 
 
@@ -97,6 +98,20 @@ def main() -> int:
         f"SemanticIndex — natural-language query: {args.query!r}",
         semantic.search(args.query, top_k=args.top_k),
     )
+    hybrid_results = HybridSearch(neural, semantic).search(
+        args.query,
+        top_k=args.top_k,
+        neural_query={"focus": "distributed systems"},
+        semantic_query=args.query,
+    )
+    print(f"\nHybridSearch — reciprocal-rank fusion for: {args.query!r}")
+    for result in hybrid_results:
+        print(
+            f"  {result['id']}  fused={result['score']:.6f}  "
+            f"neural_rank={result['neural_rank']}  "
+            f"semantic_rank={result['semantic_rank']}"
+        )
+        print(f"    {result['record']}")
 
     if args.save:
         neural.save("neuralstore.sample.pt")

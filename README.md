@@ -327,6 +327,23 @@ Records are serialized as JSON in the checkpoint, while model and optimizer tens
 - Importance is a learned reconstruction-surprise estimate, not a calibrated or human-verified measure of importance.
 - Checkpoints should only be loaded from trusted sources. Keep backups of important data.
 
+## Future updates
+
+The following improvements are planned for evaluation if NeuralStore progresses beyond its experimental status:
+
+- Persistent storage and indexed retrieval for datasets that do not fit in memory.
+- Transaction support, locking, rollback, and concurrent multi-user operations.
+- Authentication, authorization, encryption, audit logging, and secure checkpoint handling.
+- Database safety features such as backups, replication, recovery, migrations, and schema validation.
+- Distributed operation, horizontal scaling, and predictable query performance.
+- A stable API and production-ready integrations for Python and other applications.
+- Monitoring, observability, operational metrics, and automated health checks.
+- Larger-scale benchmarking and representative relevance testing before neural rankings are used for decisions.
+- Configurable model lifecycle management, including versioning, retraining, evaluation, and rollback.
+- Hardware acceleration and approximate-nearest-neighbor indexing for large datasets.
+
+These features are not yet implemented. NeuralStore should remain an educational, research, and prototyping tool until these capabilities are designed, implemented, and independently tested.
+
 ## License
 
 This project is released under the permissive [MIT License](LICENSE). You may use, copy, modify, distribute, sublicense, and sell copies of the software, provided the copyright and permission notice is included. The software is provided without warranty; see [LICENSE](LICENSE) for the full terms.

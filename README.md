@@ -46,11 +46,13 @@ requirements.txt     Python dependencies
 
 The model files under `model/embedding_model/all-minilm-l6-v2/` are stored as model assets. The current NeuralStore implementation does **not** load that embedding model; record features are presently produced by `MixedFeatureEncoder` and the trainable `NeuralModel` in `src/neuralstore.py`. Model assets may have their own license and usage terms, separate from this project's license.
 
-## Semantic indexing and hybrid-search status
+## Semantic and hybrid search
 
 The project includes a separate `SemanticIndex` for natural-language retrieval. It complements `NeuralStore` rather than replacing it: use `NeuralStore` for exact record storage, structured queries, and recurrent sequence modeling, and use `SemanticIndex` for text-to-record semantic lookup.
 
-**Hybrid search is not yet integrated into `main.py` and does not produce one fused ranking.** The example script inserts the same sample records into both indexes, runs two independent searches, and prints their results separately. The engines maintain separate data and checkpoints; changes to one are not automatically synchronized to the other.
+The CLI now provides `semantic-search` and `hybrid-search`. Hybrid search queries both engines and combines their ranked lists with reciprocal-rank fusion (RRF), avoiding direct comparison of similarity scores with different scales. Record mutations through the CLI are mirrored into the semantic index, which is stored in a separate checkpoint named alongside the database (for example, `neuralstore.semantic.pt`). The NeuralStore checkpoint remains the source of truth; when the app loads, missing or stale semantic entries are reconciled from it. Existing semantic embeddings are retained where possible.
+
+Semantic queries use the bundled MiniLM model when available during first-time index setup. If the transformer model cannot load, `SemanticIndex` uses its deterministic hash fallback, which is not equivalent to transformer semantic understanding.
 
 ```python
 from src.semantic_index import SemanticIndex
@@ -74,11 +76,17 @@ When `SemanticIndex` is given a local model path, it loads the transformer for e
 
 `SemanticIndex` supports `insert`, `insert_many`, `delete`, `search`, `save`, and `load`, and it stores its own checkpoint in a separate `.pt` file so the two search engines can be used independently.
 
-For the current dual-index demonstration and step-by-step guide, see the [search sample script](docs/sample_script/hybrid_search.py) and [tutorial](docs/tutorial/README.md).
+Try the application commands:
 
-### Future work: integrated hybrid search
+```text
+python main.py semantic-search "Find someone who builds operating systems"
+python main.py hybrid-search "Find someone who builds operating systems" --top-k 3
+python main.py hybrid-search "distributed systems" --neural-query "{\"focus\": \"distributed systems\"}"
+```
 
-A future implementation could add a shared ingestion/update/delete path for both indexes, separate checkpoints and model configuration, and a CLI command that queries both indexes and fuses their rankings (for example, with reciprocal-rank fusion). It should define behavior for records missing from either index and evaluate the combined ranking against labeled relevance queries. Until those pieces are implemented and tested, the current searches should be treated as independent retrieval paths, not a unified hybrid-search feature.
+The interactive prompt also supports `semantic-search` and `hybrid-search`. Hybrid results show the fused score, each engine's rank, and the original record. The RRF fused score is a ranking score, not a probability.
+
+For a runnable example and step-by-step guide, see the [search sample script](docs/sample_script/hybrid_search.py) and [tutorial](docs/tutorial/README.md).
 
 For the separate classifier, see [the training sample](docs/sample_script/train_classifier.py), [labeled sample dataset](data/samples/classifier_training.json), and [classifier tutorial](docs/tutorial/README.md#train-and-use-the-classifier). The classifier requires an explicit training call with labeled examples; inserting into either index does not train it. The bundled labels are synthetic demonstration data, not evidence of real-world accuracy. Use representative labeled examples for your task and evaluate on separate held-out examples before relying on predictions; returned probabilities are not guaranteed to be calibrated confidence scores.
 
@@ -105,7 +113,7 @@ Insertion and update perform online training, so they are more computationally e
 
 ## Command-line usage
 
-Run `python main.py` from Command Prompt to open the interactive prompt. It supports `add`, `import-json`, `read`, `update`, `delete`, `search`, `benchmark`, `stats`, `analytics importance`, `analytics integrity`, `analytics search`, `analytics training`, `analytics evaluate`, `list`, and `quit`. Records and search queries are entered as JSON when prompted. The CLI automatically loads the checkpoint `neuralstore.pt` if it exists and saves it after changes.
+Run `python main.py` from Command Prompt to open the interactive prompt. It supports `add`, `import-json`, `read`, `update`, `delete`, `search`, `semantic-search`, `hybrid-search`, `benchmark`, `stats`, analytics commands, `list`, and `quit`. Structured and hybrid queries can be JSON; semantic queries are natural-language text. The CLI loads `neuralstore.pt` and its paired semantic checkpoint when available and saves both after record mutations.
 
 One-shot commands are also available. Put `--db <checkpoint>` before the command to select a different checkpoint:
 
@@ -114,6 +122,10 @@ python main.py add user-001 "{\"name\": \"Ada\", \"role\": \"engineer\"}"
 python main.py import-json records.json
 python main.py read user-001
 python main.py search "{\"role\": \"engineer\"}" --top-k 3
+python main.py semantic-search "Find someone who builds operating systems" --top-k 3
+python main.py hybrid-search "Find someone who builds operating systems" --top-k 3
+python main.py --db sample_neuralstore.pt benchmark --mode semantic --query "operating systems" --iterations 100
+python main.py --db sample_neuralstore.pt benchmark --mode hybrid --query "operating systems" --neural-query "{\"focus\": \"operating systems\"}" --iterations 100
 python main.py stats
 python main.py analytics importance
 python main.py analytics integrity
@@ -134,7 +146,7 @@ Use `python main.py --help` to see the command options.
 
 `analytics search` shows latent and feature similarities for the top matches, compares top-k rankings at latent weights 0, 0.25, 0.5, 0.75, and 1.0, and marks high feature-similarity candidates as possible near-duplicates. The near-duplicate threshold is a heuristic, not proof of duplicate content. Ranking comparisons do not measure relevance; evaluating retrieval quality requires labeled queries or another explicit relevance rule. In the interactive prompt, enter `analytics search`, then provide the JSON query and desired result count.
 
-`benchmark` measures search latency on the selected checkpoint without changing the store, reporting median and p95 latency plus searches per second. Use the root `benchmark.py` when comparing single and bulk insertion across synthetic dataset sizes.
+`benchmark` measures search latency on the selected checkpoint without changing either index. The default `--mode neural` measures NeuralStore; `--mode semantic` measures SemanticIndex; and `--mode hybrid` measures both searches plus reciprocal-rank fusion. Each report shows median and p95 latency and throughput. One warm-up search is excluded. For semantic/hybrid benchmarks, use `--query`; hybrid mode also accepts `--neural-query` as JSON. Use the root `benchmark.py` when comparing single and bulk insertion across synthetic dataset sizes. Timings are local, approximate, and depend on whether the transformer model is loaded.
 
 `analytics training` summarizes the recent combined training-loss history. NeuralStore retains up to 5,000 recent loss values in memory and checkpoints; older checkpoints without loss history remain loadable, but show no historical points. This history records the combined training loss only and does not establish generalization or retrieval quality.
 
@@ -314,6 +326,23 @@ Records are serialized as JSON in the checkpoint, while model and optimizer tens
 - Feature hashing can collide, and the fixed `max_fields` limit truncates records with many flattened fields.
 - Importance is a learned reconstruction-surprise estimate, not a calibrated or human-verified measure of importance.
 - Checkpoints should only be loaded from trusted sources. Keep backups of important data.
+
+## Future updates
+
+The following improvements are planned for evaluation if NeuralStore progresses beyond its experimental status:
+
+- Persistent storage and indexed retrieval for datasets that do not fit in memory.
+- Transaction support, locking, rollback, and concurrent multi-user operations.
+- Authentication, authorization, encryption, audit logging, and secure checkpoint handling.
+- Database safety features such as backups, replication, recovery, migrations, and schema validation.
+- Distributed operation, horizontal scaling, and predictable query performance.
+- A stable API and production-ready integrations for Python and other applications.
+- Monitoring, observability, operational metrics, and automated health checks.
+- Larger-scale benchmarking and representative relevance testing before neural rankings are used for decisions.
+- Configurable model lifecycle management, including versioning, retraining, evaluation, and rollback.
+- Hardware acceleration and approximate-nearest-neighbor indexing for large datasets.
+
+These features are not yet implemented. NeuralStore should remain an educational, research, and prototyping tool until these capabilities are designed, implemented, and independently tested.
 
 ## License
 

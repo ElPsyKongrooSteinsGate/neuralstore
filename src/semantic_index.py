@@ -164,6 +164,15 @@ class SemanticIndex:
         else:
             self.matrix = torch.cat([self.matrix, embedding.unsqueeze(0)], dim=0)
 
+    def update(self, record_id: str, record: Any) -> None:
+        """Replace a record and its cached embedding without changing its order."""
+        if record_id not in self.records:
+            raise KeyError(record_id)
+        embedding = self._embed_texts([self.record_to_text(record)])[0]
+        index = self._keys.index(record_id)
+        self.records[record_id] = record
+        self.matrix[index] = embedding
+
     def insert_many(self, records: Iterable[tuple[str, Any]]) -> int:
         prepared = list(records)
         if not prepared:
@@ -177,8 +186,15 @@ class SemanticIndex:
                 raise KeyError(f"Record already exists: {record_id}")
             seen.add(record_id)
 
+        texts = [self.record_to_text(record) for _, record in prepared]
+        embeddings = self._embed_texts(texts)
         for record_id, record in prepared:
-            self.insert(record_id, record)
+            self.records[record_id] = record
+            self._keys.append(record_id)
+        if self.matrix.numel() == 0:
+            self.matrix = embeddings
+        else:
+            self.matrix = torch.cat([self.matrix, embeddings], dim=0)
         return len(prepared)
 
     def delete(self, record_id: str) -> None:

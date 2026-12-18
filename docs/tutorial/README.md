@@ -161,13 +161,217 @@ A semantic checkpoint stores the record vectors and the model path used to build
 
 The current implementation uses equal-weight reciprocal-rank fusion with the standard rank constant of 60. Future improvements could expose engine weights in the CLI and evaluate fusion choices against labeled relevance data. Fused scores and model probabilities are different quantities and should not be interpreted interchangeably.
 
-## API summary
+## 7. Run the FastAPI web server
 
-| Operation | NeuralStore | SemanticIndex |
+The repository also exposes NeuralStore through a FastAPI HTTP API in `webserver/`. The server runs on port `8001` by default.
+
+Install the HTTP dependencies, then start the server:
+
+```text
+python -m pip install -r requirements.txt
+python -m webserver.run
+```
+
+Alternative uvicorn command:
+
+```text
+python -m uvicorn webserver.app:app --host 127.0.0.1 --port 8001
+```
+
+Open the interactive Swagger documentation:
+
+- <http://127.0.0.1:8001/docs>
+- <http://127.0.0.1:8001/redoc>
+
+Check server health:
+
+```text
+http://127.0.0.1:8001/health
+```
+
+A healthy response includes the status, record count, database path, and whether the MiniLM transformer is enabled.
+
+### Server configuration
+
+Set environment variables before starting the server:
+
+| Variable | Purpose | Default |
 | --- | --- | --- |
-| Add one record | `insert(id, record)` | `insert(id, record)` |
-| Add records in a batch | `insert_many(records)` | `insert_many(records)` |
-| Search | `search(json_query, top_k=...)` | `search(text_or_json, top_k=...)` |
-| Update a record | `update(id, record)` | `update(id, record)` |
-| Delete a record | `delete(id)` | `delete(id)` |
-| Persistence | `save(path)` / `load(path)` | `save(path)` / `load(path)` |
+| `NEURALSTORE_DB` | NeuralStore checkpoint path | `neuralstore.pt` |
+| `NEURALSTORE_MODEL` | Optional local transformer model path | Bundled MiniLM model if present |
+| `NEURALSTORE_CORS_ORIGINS` | Comma-separated allowed browser origins | `*` |
+
+Windows Command Prompt example:
+
+```text
+set NEURALSTORE_DB=my-store.pt
+set NEURALSTORE_MODEL=model\embedding_model\all-minilm-l6-v2
+python -m webserver.run
+```
+
+The server loads the configured database and paired semantic checkpoint when it starts. CRUD mutations save both indexes automatically.
+
+### API endpoints
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/health` | Report server health and index status |
+| `GET` | `/records` | List all records |
+| `POST` | `/records` | Insert one record |
+| `POST` | `/records/bulk` | Insert multiple records |
+| `GET` | `/records/{record_id}` | Read one record |
+| `PUT` | `/records/{record_id}` | Replace one record |
+| `DELETE` | `/records/{record_id}` | Delete one record |
+| `POST` | `/search/neural` | Search with a JSON-shaped NeuralStore query |
+| `POST` | `/search/semantic` | Search with natural-language text |
+| `POST` | `/search/hybrid` | Fuse neural and semantic rankings |
+| `POST` | `/persistence/save` | Save both checkpoints |
+
+### Insert and read a record
+
+Insert a record:
+
+```text
+POST /records
+Content-Type: application/json
+
+{
+  "id": "api-user-1",
+  "record": {
+    "name": "Ada",
+    "role": "engineer",
+    "focus": "distributed systems"
+  }
+}
+```
+
+Read or delete it:
+
+```text
+GET /records/api-user-1
+DELETE /records/api-user-1
+```
+
+The API returns `409` when an ID already exists, `404` when an ID is missing, and `422` for invalid JSON or invalid request values.
+
+### Neural search
+
+```text
+POST /search/neural
+Content-Type: application/json
+
+{
+  "query": {"role": "engineer"},
+  "top_k": 5,
+  "latent_weight": 0.8
+}
+```
+
+`latent_weight` must be between `0` and `1`. Lower values favor hashed-feature similarity; higher values favor learned latent similarity.
+
+### Semantic search
+
+```text
+POST /search/semantic
+Content-Type: application/json
+
+{
+  "query": "Find someone who builds distributed systems",
+  "top_k": 5
+}
+```
+
+### Hybrid search
+
+```text
+POST /search/hybrid
+Content-Type: application/json
+
+{
+  "query": {"focus": "distributed systems"},
+  "semantic_query": "Find someone who builds distributed systems",
+  "top_k": 5,
+  "rrf_constant": 60,
+  "neural_weight": 1.0,
+  "semantic_weight": 1.0
+}
+```
+
+You may also use `neural_query` separately when the NeuralStore query should differ from the shared query:
+
+```text
+{
+  "query": "Find someone who builds distributed systems",
+  "neural_query": {"focus": "distributed systems"},
+  "top_k": 5
+}
+```
+
+For API testing from PowerShell or Command Prompt, curl syntax varies. The simplest workflow is to use Swagger UI at `/docs`, select an endpoint, choose **Try it out**, enter the request body, and select **Execute**.
+
+### cURL examples
+
+For Windows Command Prompt and PowerShell, use `curl.exe` to avoid invoking the Windows curl alias:
+
+```text
+curl.exe http://127.0.0.1:8001/health
+curl.exe http://127.0.0.1:8001/records
+curl.exe http://127.0.0.1:8001/records/api-user-1
+```
+
+Insert a record:
+
+```text
+curl.exe -X POST http://127.0.0.1:8001/records -H "Content-Type: application/json" -d "{\"id\":\"api-user-1\",\"record\":{\"name\":\"Ada\",\"role\":\"engineer\",\"focus\":\"distributed systems\"}}"
+```
+
+Insert several records:
+
+```text
+curl.exe -X POST http://127.0.0.1:8001/records/bulk -H "Content-Type: application/json" -d "{\"records\":[[\"api-user-2\",{\"name\":\"Linus\",\"role\":\"maintainer\"}],[\"api-user-3\",{\"name\":\"Tariq\",\"role\":\"scientist\"}]]}"
+```
+
+Update and delete a record:
+
+```text
+curl.exe -X PUT http://127.0.0.1:8001/records/api-user-1 -H "Content-Type: application/json" -d "{\"record\":{\"name\":\"Ada\",\"role\":\"principal engineer\",\"focus\":\"cloud systems\"}}"
+
+curl.exe -X DELETE http://127.0.0.1:8001/records/api-user-1
+```
+
+Run neural search:
+
+```text
+curl.exe -X POST http://127.0.0.1:8001/search/neural -H "Content-Type: application/json" -d "{\"query\":{\"role\":\"engineer\"},\"top_k\":5,\"latent_weight\":0.8}"
+```
+
+Run semantic search:
+
+```text
+curl.exe -X POST http://127.0.0.1:8001/search/semantic -H "Content-Type: application/json" -d "{\"query\":\"Find someone who builds distributed systems\",\"top_k\":5}"
+```
+
+Run hybrid search:
+
+```text
+curl.exe -X POST http://127.0.0.1:8001/search/hybrid -H "Content-Type: application/json" -d "{\"query\":{\"focus\":\"distributed systems\"},\"semantic_query\":\"Find someone who builds distributed systems\",\"top_k\":5,\"rrf_constant\":60,\"neural_weight\":1.0,\"semantic_weight\":1.0}"
+```
+
+Explicitly save both checkpoints:
+
+```text
+curl.exe -X POST http://127.0.0.1:8001/persistence/save
+```
+
+In Bash or another environment with standard `curl`, remove `.exe` and escape JSON quotes according to the shell. The Swagger UI at `/docs` also remains the simplest no-command-line option for testing endpoints.
+
+### Checkpoint behavior
+
+The server uses `NeuralStore` as the authoritative record source. At startup it reconciles the semantic index against the store and preserves valid existing semantic embeddings.
+
+Record mutations write:
+
+- The NeuralStore checkpoint: `NEURALSTORE_DB`
+- The paired semantic checkpoint: for example, `neuralstore.semantic.pt`
+
+Use `POST /persistence/save` to explicitly persist both indexes after bulk or direct changes.

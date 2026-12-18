@@ -365,6 +365,63 @@ curl.exe -X POST http://127.0.0.1:8001/persistence/save
 
 In Bash or another environment with standard `curl`, remove `.exe` and escape JSON quotes according to the shell. The Swagger UI at `/docs` also remains the simplest no-command-line option for testing endpoints.
 
+## 8. Run the React frontend
+
+The React interface is located in `frontend/`. It provides a browser-based dashboard for viewing records, inserting and deleting records, checking API health, and running all three search modes.
+
+Start the FastAPI backend first:
+
+```text
+python -m uvicorn webserver.app:app --host 127.0.0.1 --port 8001
+```
+
+Then install the frontend dependencies and start Vite from another terminal:
+
+```text
+cd frontend
+npm install
+npm run dev -- --host 127.0.0.1
+```
+
+Open:
+
+- Frontend: <http://127.0.0.1:5173>
+- API documentation: <http://127.0.0.1:8001/docs>
+
+The Vite development server uses port `5173`. The frontend communicates with FastAPI through the `/api` proxy configured in `frontend/vite.config.js`:
+
+```text
+Browser -> http://127.0.0.1:5173/api/... -> http://127.0.0.1:8001/...
+```
+
+This proxy avoids direct cross-origin API requests during development. To build the frontend for deployment:
+
+```text
+cd frontend
+npm run build
+npm run preview
+```
+
+The production build is written to `frontend/dist/`. When serving that directory from a separate host or web server, set `VITE_API_URL` to the public FastAPI base URL:
+
+```text
+set VITE_API_URL=http://127.0.0.1:8001
+npm run dev -- --host 127.0.0.1
+```
+
+### Frontend features
+
+- Displays API connection health, record count, semantic engine mode, and database status.
+- Lists records as readable field cards instead of raw JSON objects.
+- Adds records using a record ID and JSON-shaped record value.
+- Deletes records through the API.
+- Runs neural search with a structured JSON query.
+- Runs semantic search with natural-language text.
+- Runs hybrid search using reciprocal-rank fusion.
+- Displays ranked results with the record ID, readable fields, and search score.
+
+The frontend sends requests to FastAPI endpoints including `/health`, `/records`, `/search/neural`, `/search/semantic`, and `/search/hybrid`. Changes made through the interface are persisted by the backend and synchronized with both checkpoints.
+
 ### Checkpoint behavior
 
 The server uses `NeuralStore` as the authoritative record source. At startup it reconciles the semantic index against the store and preserves valid existing semantic embeddings.
